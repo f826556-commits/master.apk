@@ -1,8 +1,8 @@
 FROM python:3.11-slim
 
-# कम RAM के लिए Java और Android Build Tools (zipalign, apksigner) इंस्टॉल करें
+# Java (default-jre-headless) और Android Build Tools (apksigner, zipalign) इंस्टॉल करें
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-17-jre-headless \
+    default-jre-headless \
     apksigner \
     zipalign \
     && rm -rf /var/lib/apt/lists/*
