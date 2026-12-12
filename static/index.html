@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web2APK Builder - Website to Android App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .card-3d {
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 20px 35px -10px rgba(220, 38, 38, 0.15), 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #fee2e2;
+    }
+    .btn-red-3d {
+      background: linear-gradient(145deg, #ef4444, #dc2626);
+      box-shadow: 0 6px 0 #991b1b, 0 12px 20px rgba(220, 38, 38, 0.35);
+      transition: all 0.15s ease;
+    }
+    .btn-red-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #991b1b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="card-3d w-full max-w-lg p-6 sm:p-8">
+    <div class="text-center mb-6">
+      <span class="bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-full">INSTANT APK ENGINE</span>
+      <h1 class="text-2xl font-extrabold text-gray-900 mt-2">Website to Android APK</h1>
+      <p class="text-sm text-gray-500 mt-1">अपनी वेबसाइट लिंक या HTML कोड से तुरंत एंड्रॉयड ऐप बनाएं</p>
+    </div>
+
+    <form id="apkForm" class="space-y-4">
+      <!-- App Name -->
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-1">App Name (ऐप का नाम)</label>
+        <input type="text" name="app_name" required placeholder="जैसे: My Store App"
+          class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-red-500 outline-none" />
+      </div>
+
+      <!-- Mode Switcher -->
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-1">Source Type (क्या कन्वर्ट करना है?)</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnUrlMode" onclick="setMode('url')"
+            class="py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white">Website Link (URL)</button>
+          <button type="button" id="btnCodeMode" onclick="setMode('local')"
+            class="py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-700">HTML/CSS/JS Code</button>
+        </div>
+        <input type="hidden" name="mode" id="modeInput" value="url" />
+      </div>
+
+      <!-- URL Input -->
+      <div id="urlBox">
+        <label class="block text-sm font-bold text-gray-700 mb-1">Website URL</label>
+        <input type="url" name="target_url" id="targetUrlInput" required placeholder="https://example.com"
+          class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-red-500 outline-none" />
+      </div>
+
+      <!-- Code Input -->
+      <div id="codeBox" class="hidden">
+        <label class="block text-sm font-bold text-gray-700 mb-1">Single-File HTML Code</label>
+        <textarea name="html_code" id="htmlCodeInput" rows="5" placeholder="<!DOCTYPE html><html>...</html>"
+          class="w-full px-4 py-3 rounded-xl border border-gray-300 font-mono text-xs focus:ring-2 focus:ring-red-500 outline-none"></textarea>
+      </div>
+
+      <!-- App Icon -->
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-1">App Icon (PNG/JPG Logo)</label>
+        <input type="file" name="icon" accept="image/*"
+          class="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-red-50 file:text-red-700 hover:file:bg-red-100" />
+      </div>
+
+      <!-- Status Bar Theme -->
+      <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+        <label class="block text-sm font-bold text-gray-700 mb-1">Top & Bottom Bar Color</label>
+        <select name="status_mode" id="statusModeSelect" onchange="toggleColorPickers()"
+          class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm">
+          <option value="auto">Auto-Match Website Theme (Recommended)</option>
+          <option value="custom">Custom Color चुनें</option>
+        </select>
+        <div id="customColors" class="hidden grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <span class="text-xs text-gray-500">Top Status Bar</span>
+            <input type="color" name="status_color" value="#DC2626" class="w-full h-9 rounded cursor-pointer" />
+          </div>
+          <div>
+            <span class="text-xs text-gray-500">Bottom Nav Bar</span>
+            <input type="color" name="nav_color" value="#FFFFFF" class="w-full h-9 rounded cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn"
+        class="btn-red-3d w-full py-3.5 rounded-xl text-white font-extrabold text-base tracking-wide">
+        Build & Download APK
+      </button>
+    </form>
+
+    <div id="statusMsg" class="hidden mt-4 p-3 rounded-xl text-center text-sm font-semibold"></div>
+  </div>
+
+  <script>
+    // पेज खुलते ही Render सर्वर को जगाएं
+    fetch('/ping').catch(() => {});
+
+    function setMode(mode) {
+      document.getElementById('modeInput').value = mode;
+      const urlBox = document.getElementById('urlBox');
+      const codeBox = document.getElementById('codeBox');
+      const urlInput = document.getElementById('targetUrlInput');
+      const codeInput = document.getElementById('htmlCodeInput');
+      const btnUrl = document.getElementById('btnUrlMode');
+      const btnCode = document.getElementById('btnCodeMode');
+
+      if (mode === 'url') {
+        urlBox.classList.remove('hidden');
+        codeBox.classList.add('hidden');
+        urlInput.required = true;
+        codeInput.required = false;
+        btnUrl.className = "py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white";
+        btnCode.className = "py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-700";
+      } else {
+        urlBox.classList.add('hidden');
+        codeBox.classList.remove('hidden');
+        urlInput.required = false;
+        codeInput.required = true;
+        btnCode.className = "py-2.5 rounded-xl font-bold text-sm bg-red-600 text-white";
+        btnUrl.className = "py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-700";
+      }
+    }
+
+    function toggleColorPickers() {
+      const val = document.getElementById('statusModeSelect').value;
+      document.getElementById('customColors').classList.toggle('hidden', val !== 'custom');
+    }
+
+    document.getElementById('apkForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const msg = document.getElementById('statusMsg');
+      const formData = new FormData(e.target);
+
+      btn.disabled = true;
+      btn.innerText = "APK पैक हो रहा है (5-10 सेकंड)...";
+      msg.className = "mt-4 p-3 rounded-xl text-center text-sm font-semibold bg-amber-50 text-amber-700";
+      msg.innerText = "सर्वर पर APK तैयार और साइन किया जा रहा है...";
+      msg.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/build-apk', { method: 'POST', body: formData });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || "Build failed");
+        }
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (formData.get('app_name') || 'app').replace(/\s+/g, '_') + '.apk';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        msg.className = "mt-4 p-3 rounded-xl text-center text-sm font-semibold bg-green-50 text-green-700";
+        msg.innerText = "APK सफलतापूर्वक बन गया और डाउनलोड शुरू हो गया है!";
+      } catch (err) {
+        msg.className = "mt-4 p-3 rounded-xl text-center text-sm font-semibold bg-red-50 text-red-700";
+        msg.innerText = "त्रुटि: " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Build & Download APK";
+      }
+    });
+  </script>
+</body>
+</html>
